@@ -11,3 +11,8 @@ Just another one E-commerce pet-project
 - Basic shop features
 - Compose orchestration
 - A lot more...
+
+### Presentation
+
+![Interface screenshot](main_page_dark.png)
+![Mobile design](mobile_light.png)
