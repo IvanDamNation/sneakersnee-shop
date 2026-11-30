@@ -3,6 +3,8 @@ import { defineStore } from 'pinia'
 import type { Product } from '@/types/product'
 
 export const useCatalogStore = defineStore('catalog', () => {
+  // TEMP: Before API + DB implement. Mock products list
+  // TODO AFTER: clear. Add logic for load list from API
   const products = ref<Product[]>([
     {
       id: 1,

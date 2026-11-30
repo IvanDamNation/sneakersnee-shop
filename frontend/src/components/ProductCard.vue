@@ -1,20 +1,27 @@
 <script setup lang="ts">
 import type { Product } from '@/types/product'
 
-import { ShoppingCartIcon } from '@heroicons/vue/24/solid'
+import { HeartIcon as HeartOutlineIcon } from '@heroicons/vue/24/outline'
+import { HeartIcon as HeartSolidIcon, ShoppingCartIcon } from '@heroicons/vue/24/solid'
 
 interface Props {
   product: Product
+  isFavorite?: boolean
 }
 
 defineProps<Props>()
+
+const emit = defineEmits<{
+  addToCart: [productId: number]
+  toggleFavorite: [productId: number]
+}>()
 </script>
 
 <template>
   <article class="card-base group flex flex-col justify-between p-4">
     <div>
       <div
-        class="mb-4 flex aspect-square items-center justify-center rounded-xl overflow-hidden bg-zinc-200/60 text-sm text-zinc-400 dark:bg-zinc-800"
+        class="relative mb-4 flex aspect-square items-center justify-center rounded-xl overflow-hidden bg-zinc-200/60 text-sm text-zinc-400 dark:bg-zinc-800"
       >
         <img
           v-if="product.image"
@@ -23,6 +30,16 @@ defineProps<Props>()
           class="size-full object-cover transition-transform durduration-300 group-hover:scale-105"
         />
         <span v-else>Prod image</span>
+
+        <button
+          type="button"
+          @click="emit('toggleFavorite', product.id)"
+          :aria-label="isFavorite ? 'Remove from favorites' : 'Add to favorites'"
+          class="absolute top-2.5 right-2.5 flex size-8 items-center justify-center rounded-full bg-white/80 text-zinc-600 backdrop-blur-xs transition hover:scale-105 hover:bg-white dark:bg-zinc-950/80 dark:text-zinc-300 dark:hover:bg-zinc-950"
+        >
+          <HeartSolidIcon v-if="isFavorite" class="text-brand size-4.5" />
+          <HeartOutlineIcon v-else class="size-4.5" />
+        </button>
       </div>
       <span class="text-brand text-xs font-semibold tracking-wider uppercase">
         {{ product.category }}
