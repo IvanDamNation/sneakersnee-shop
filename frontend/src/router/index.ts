@@ -9,7 +9,12 @@ const router = createRouter({
       path: '/',
       name: 'catalog',
       component: CatalogView,
-    }
+    },
+    {
+      path: '/favorites',
+      name: 'favorites',
+      component: () => import('@/views/FavoritesView.vue'),
+    },
   ],
 })
 

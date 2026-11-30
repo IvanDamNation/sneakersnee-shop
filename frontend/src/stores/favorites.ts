@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 
 import type { Product } from '@/types/product'
@@ -10,7 +10,7 @@ export const useFaforitesStore = defineStore('favorites', () => {
 
   const favoriteIds = ref<Set<number>>(new Set())
   const favoriteProducts = ref<Product[]>([])
-  // NOTE: add favorites counter?
+  const totalCount = computed(() => favoriteIds.value.size)
 
   function isFavorite(productId: number): boolean {
     return favoriteIds.value.has(productId)
@@ -32,5 +32,5 @@ export const useFaforitesStore = defineStore('favorites', () => {
     }
   }
 
-  return { favoriteIds, favoriteProducts, isFavorite, toggleFavorite }
+  return { favoriteIds, favoriteProducts, totalCount, isFavorite, toggleFavorite }
 })

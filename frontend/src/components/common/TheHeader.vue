@@ -10,8 +10,11 @@ import {
   SunIcon,
 } from '@heroicons/vue/24/outline'
 import { useTheme } from '@/composables/useTheme'
+import { useFaforitesStore } from '@/stores/favorites'
 
 const { isDark, toggleTheme } = useTheme()
+
+const favoritesStore = useFaforitesStore()
 </script>
 
 <template>
@@ -19,9 +22,9 @@ const { isDark, toggleTheme } = useTheme()
     class="sticky top-0 z-20 border-b border-zinc-200 bg-white/85 backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-950/85"
   >
     <div class="section-px flex h-16 items-center justify-between">
-      <a class="font-display text-2xl font-bold tracking-tight uppercase" href="#"
+      <RouterLink class="font-display text-2xl font-bold tracking-tight uppercase" to="/"
         >Sneaker<span class="text-brand">snee</span>
-      </a>
+      </RouterLink>
       <nav class="flex items-center gap-1 sm:gap-2">
         <button
           type="button"
@@ -40,19 +43,22 @@ const { isDark, toggleTheme } = useTheme()
         <!-- TODO: <a href="#">User</a> -->
         <a href="#" class="nav-link">
           <ClipboardDocumentListIcon class="size-5" />
-          <span class="hidden sm:inline">Orders</span>
+          <span class="sr-only sm:not-sr-only">Orders</span>
         </a>
-        <a href="#" class="nav-link">
+        <RouterLink class="nav-link" to="/favorites">
           <HeartIcon class="size-5" />
-          <span class="hidden sm:inline">Favorites</span>
-        </a>
+          <span class="sr-only sm:not-sr-only">Favorites</span>
+          <span
+            v-if="favoritesStore.totalCount > 0"
+            class="nav-badge bg-zinc-200 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200"
+          >
+            {{ favoritesStore.totalCount }}
+          </span>
+        </RouterLink>
         <a href="#" class="nav-link">
           <ShoppingBagIcon class="size-5" />
-          <span class="hidden sm:inline">Cart</span>
-          <span
-            class="bg-brand ml-0.5 rounded-full px-1.5 py-0.5 text-[0.6875rem] leading-none font-bold text-white"
-            >2</span
-          >
+          <span class="sr-only sm:not-sr-only">Cart</span>
+          <span class="nav-badge bg-brand text-white">2</span>
         </a>
       </nav>
     </div>
