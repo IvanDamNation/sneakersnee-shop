@@ -122,9 +122,15 @@ export const useFaforitesStore = defineStore('favorites', () => {
 
   // On /favorites
   async function fetchFavoriteProducts() {
-    // TODO: Connect GET /api/v1/favorites
-    // IMPORTANT: If not sync clics exists (pendingMutations.size > 0),
-    // wait flushMutations() first, to get new list from API.
+    // IMPORTANT: Do not uncomment before backend implementation. Conflict with mock storage
+    // if (pendingMutations.size > 0) {
+    //   if (syncTimer) {
+    //     clearTimeout(syncTimer)
+    //     syncTimer = null
+    //   }
+    //   await flushMutations()
+    // }
+    // favoriteProducts.value = await favoritesApi.getProducts()
   }
 
   return {
