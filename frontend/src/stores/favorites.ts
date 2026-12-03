@@ -2,17 +2,12 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 
 import type { Product } from '@/types/product'
+import type { FavoriteMutation, FavoriteMutationAction } from '@/types/favorites'
 
 import { useCatalogStore } from './catalog'
-
-type MutationAction = 'add' | 'remove'
+import { favoritesApi } from '@/api/modules/favorites'
 
 const SYNC_DELAY_MS = 800
-
-interface FavoriteMutation {
-  productId: number
-  action: MutationAction
-}
 
 export const useFaforitesStore = defineStore('favorites', () => {
   const catalogStore = useCatalogStore()
@@ -22,7 +17,7 @@ export const useFaforitesStore = defineStore('favorites', () => {
   const isSyncing = ref(false)
   const syncError = ref<string | null>(null)
 
-  const pendingMutations = new Map<number, MutationAction>()
+  const pendingMutations = new Map<number, FavoriteMutationAction>()
   let syncTimer: ReturnType<typeof setTimeout> | null = null
 
   const totalCount = computed(() => favoriteIds.value.size)
@@ -77,13 +72,7 @@ export const useFaforitesStore = defineStore('favorites', () => {
     isSyncing.value = true
     syncError.value = null
     try {
-      // TEMP: Before API implement. Sending batch update of favorites to console instead of API
-      // TODO AFTER: Add logic for loading from API
-      console.log('Sending to backend:', JSON.stringify({ mutation: batch }))
-      await new Promise((resolve) => setTimeout(resolve, 400))
-
-      // Rollback test
-      // throw new Error('Simulated 500 Internal Server Error')
+      await favoritesApi.syncBatch(batch)
     } catch (error) {
       console.error('Sync error:', error)
       syncError.value = 'Cannot save changes in favorites'
@@ -122,10 +111,13 @@ export const useFaforitesStore = defineStore('favorites', () => {
 
   // On init
   async function fetchFavoriteIds() {
-    // TODO: Connect GET /api/v1/favorites/ids
-    // const res = await fetch('/api/v1/favorites/ids')
-    // const data: { ids: number[] } = await res.json()
-    // favoriteIds.value = new Set(data.ids)
+    const ids = await favoritesApi.getIds()
+    const merged = new Set(ids)
+    pendingMutations.forEach((action, id) => {
+      if (action === 'add') merged.add(id)
+      if (action === 'remove') merged.delete(id)
+    })
+    favoriteIds.value = merged
   }
 
   // On /favorites
