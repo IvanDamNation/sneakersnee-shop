@@ -10,11 +10,11 @@ import {
   SunIcon,
 } from '@heroicons/vue/24/outline'
 import { useTheme } from '@/composables/useTheme'
-import { useFaforitesStore } from '@/stores/favorites'
+import { useFavoritesStore } from '@/stores/favorites'
 
 const { isDark, toggleTheme } = useTheme()
 
-const favoritesStore = useFaforitesStore()
+const favoritesStore = useFavoritesStore()
 </script>
 
 <template>

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import ProductCard from '@/components/ProductCard.vue'
 import { useCatalogStore } from '@/stores/catalog'
-import { useFaforitesStore } from '@/stores/favorites'
+import { useFavoritesStore } from '@/stores/favorites'
 
 const catalogStore = useCatalogStore()
-const favoritesStore = useFaforitesStore()
+const favoritesStore = useFavoritesStore()
 </script>
 
 <template>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import ProductCard from '@/components/ProductCard.vue'
-import { useFaforitesStore } from '@/stores/favorites'
+import { useFavoritesStore } from '@/stores/favorites'
 import { HeartIcon } from '@heroicons/vue/24/outline'
 
-const favoritesStore = useFaforitesStore()
+const favoritesStore = useFavoritesStore()
 </script>
 
 <template>

@@ -9,7 +9,7 @@ import { favoritesApi } from '@/api/modules/favorites'
 
 const SYNC_DELAY_MS = 800
 
-export const useFaforitesStore = defineStore('favorites', () => {
+export const useFavoritesStore = defineStore('favorites', () => {
   const catalogStore = useCatalogStore()
 
   const favoriteIds = ref<Set<number>>(new Set())
