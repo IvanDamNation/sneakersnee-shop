@@ -14,5 +14,5 @@ Just another one E-commerce pet-project
 
 ### Presentation
 
-![Interface screenshot](main_page_dark.png)
-![Mobile design](mobile_light.png)
+![Interface screenshot](mp_dark_fav.png)
+![Mobile design](m_light_fav.png)
