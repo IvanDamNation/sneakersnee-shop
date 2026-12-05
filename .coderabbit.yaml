@@ -1,0 +1,28 @@
+language: "en-US"
+
+reviews:
+  profile: "chill"
+  high_level_summary: true
+  review_status: true
+  collapse_walkthrough: true
+
+  auto_approvals:
+    enabled: true
+    max_merge_risk: "low"
+    allow_author_approval: false
+
+  finishing_touches:
+    autofix:
+      enabled: true
+
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    auto_pause_after_reviewed_commits: 5
+    drafts: false
+    ignore_title_keywords:
+      - "WIP"
+      - "DO NOT MERGE"
+
+chat:
+  auto_reply: true
