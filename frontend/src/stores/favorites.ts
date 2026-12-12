@@ -27,6 +27,7 @@ export const useFavoritesStore = defineStore('favorites', () => {
   const syncError = ref<string | null>(null)
 
   const pendingMutations = new Map<number, PendingMutationEntry>()
+  const inFlightBaselines = new Map<number, boolean>()
   let syncTimer: ReturnType<typeof setTimeout> | null = null
 
   const totalCount = computed(() => favoriteIds.value.size)
@@ -47,7 +48,11 @@ export const useFavoritesStore = defineStore('favorites', () => {
 
   function rollbackBatch(batch: RollbackItem[], removedProductsBackup: Map<number, Product>) {
     for (const { productId, wasFavorite } of batch) {
-      if (pendingMutations.has(productId)) continue
+      const pending = pendingMutations.get(productId)
+      if (pending) {
+        pending.wasFavorite = wasFavorite
+        continue
+      }
 
       if (!wasFavorite) {
         favoriteIds.value.delete(productId)
@@ -68,11 +73,16 @@ export const useFavoritesStore = defineStore('favorites', () => {
     if (pendingMutations.size === 0) return
 
     const batchWithBaseline: RollbackItem[] = Array.from(pendingMutations.entries()).map(
-      ([productId, { action, wasFavorite }]) => ({
-        productId,
-        action,
-        wasFavorite,
-      }),
+      ([productId, { action, wasFavorite }]) => {
+        if (!inFlightBaselines.has(productId)) {
+          inFlightBaselines.set(productId, wasFavorite)
+        }
+        return {
+          productId,
+          action,
+          wasFavorite: inFlightBaselines.get(productId)!,
+        }
+      },
     )
     pendingMutations.clear()
 
@@ -88,9 +98,15 @@ export const useFavoritesStore = defineStore('favorites', () => {
     syncError.value = null
     try {
       await favoritesApi.syncBatch(apiBatch)
+      for (const { productId } of batchWithBaseline) {
+        inFlightBaselines.delete(productId)
+      }
     } catch (error) {
       console.error('Sync error:', error)
       syncError.value = 'Cannot save changes in favorites'
+      for (const { productId } of batchWithBaseline) {
+        inFlightBaselines.delete(productId)
+      }
       rollbackBatch(batchWithBaseline, batchBackup)
     } finally {
       isSyncing.value = false
@@ -100,7 +116,11 @@ export const useFavoritesStore = defineStore('favorites', () => {
   function toggleFavorite(productId: number) {
     const currentlyFavorite = favoriteIds.value.has(productId)
     const existingPending = pendingMutations.get(productId)
-    const wasFavorite = existingPending ? existingPending.wasFavorite : currentlyFavorite
+    const wasFavorite = existingPending
+      ? existingPending.wasFavorite
+      : inFlightBaselines.has(productId)
+        ? inFlightBaselines.get(productId)!
+        : currentlyFavorite
 
     if (currentlyFavorite) {
       const existingProduct = favoriteProducts.value.find((p) => p.id === productId)
