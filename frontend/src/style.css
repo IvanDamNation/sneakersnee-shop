@@ -54,6 +54,10 @@
        dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100;
   }
 
+  .nav-badge {
+    @apply ml-0.5 rounded-full px-1.5 py-0.5 text-[0.6875rem] leading-none font-bold;
+  }
+
   .card-base {
     @apply rounded-2xl border border-zinc-200/80 bg-zinc-50/50 transition-all
       hover:border-zinc-300 hover:bg-white hover:shadow-sm
