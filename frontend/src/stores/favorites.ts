@@ -9,6 +9,15 @@ import { favoritesApi } from '@/api/modules/favorites'
 
 const SYNC_DELAY_MS = 800
 
+interface PendingMutationEntry {
+  action: FavoriteMutationAction
+  wasFavorite: boolean
+}
+
+interface RollbackItem extends FavoriteMutation {
+  wasFavorite: boolean
+}
+
 export const useFavoritesStore = defineStore('favorites', () => {
   const catalogStore = useCatalogStore()
 
@@ -17,7 +26,7 @@ export const useFavoritesStore = defineStore('favorites', () => {
   const isSyncing = ref(false)
   const syncError = ref<string | null>(null)
 
-  const pendingMutations = new Map<number, FavoriteMutationAction>()
+  const pendingMutations = new Map<number, PendingMutationEntry>()
   let syncTimer: ReturnType<typeof setTimeout> | null = null
 
   const totalCount = computed(() => favoriteIds.value.size)
@@ -36,14 +45,14 @@ export const useFavoritesStore = defineStore('favorites', () => {
     }, SYNC_DELAY_MS)
   }
 
-  function rollbackBatch(batch: FavoriteMutation[], removedProductsBackup: Map<number, Product>) {
-    for (const { productId, action } of batch) {
+  function rollbackBatch(batch: RollbackItem[], removedProductsBackup: Map<number, Product>) {
+    for (const { productId, wasFavorite } of batch) {
       if (pendingMutations.has(productId)) continue
 
-      if (action === 'add') {
+      if (!wasFavorite) {
         favoriteIds.value.delete(productId)
         favoriteProducts.value = favoriteProducts.value.filter((p) => p.id !== productId)
-      } else if (action === 'remove') {
+      } else {
         favoriteIds.value.add(productId)
         const backupProduct = removedProductsBackup.get(productId)
         if (backupProduct && !favoriteProducts.value.some((p) => p.id === productId)) {
@@ -58,10 +67,11 @@ export const useFavoritesStore = defineStore('favorites', () => {
   async function flushMutations() {
     if (pendingMutations.size === 0) return
 
-    const batch: FavoriteMutation[] = Array.from(pendingMutations.entries()).map(
-      ([productId, action]) => ({
+    const batchWithBaseline: RollbackItem[] = Array.from(pendingMutations.entries()).map(
+      ([productId, { action, wasFavorite }]) => ({
         productId,
         action,
+        wasFavorite,
       }),
     )
     pendingMutations.clear()
@@ -69,29 +79,38 @@ export const useFavoritesStore = defineStore('favorites', () => {
     const batchBackup = new Map(removedProductsCache)
     removedProductsCache.clear()
 
+    const apiBatch: FavoriteMutation[] = batchWithBaseline.map(({ productId, action }) => ({
+      productId,
+      action,
+    }))
+
     isSyncing.value = true
     syncError.value = null
     try {
-      await favoritesApi.syncBatch(batch)
+      await favoritesApi.syncBatch(apiBatch)
     } catch (error) {
       console.error('Sync error:', error)
       syncError.value = 'Cannot save changes in favorites'
-      rollbackBatch(batch, batchBackup)
+      rollbackBatch(batchWithBaseline, batchBackup)
     } finally {
       isSyncing.value = false
     }
   }
 
   function toggleFavorite(productId: number) {
-    if (favoriteIds.value.has(productId)) {
+    const currentlyFavorite = favoriteIds.value.has(productId)
+    const existingPending = pendingMutations.get(productId)
+    const wasFavorite = existingPending ? existingPending.wasFavorite : currentlyFavorite
+
+    if (currentlyFavorite) {
       const existingProduct = favoriteProducts.value.find((p) => p.id === productId)
-      if (existingProduct) {
+      if (existingProduct && !removedProductsCache.has(productId)) {
         removedProductsCache.set(productId, existingProduct)
       }
 
       favoriteIds.value.delete(productId)
       favoriteProducts.value = favoriteProducts.value.filter((p) => p.id !== productId)
-      pendingMutations.set(productId, 'remove')
+      pendingMutations.set(productId, { action: 'remove', wasFavorite })
     } else {
       removedProductsCache.delete(productId)
       favoriteIds.value.add(productId)
@@ -103,7 +122,7 @@ export const useFavoritesStore = defineStore('favorites', () => {
         favoriteProducts.value.push(product)
       }
 
-      pendingMutations.set(productId, 'add')
+      pendingMutations.set(productId, { action: 'add', wasFavorite })
     }
 
     scheduleSync()
@@ -113,7 +132,7 @@ export const useFavoritesStore = defineStore('favorites', () => {
   async function fetchFavoriteIds() {
     const ids = await favoritesApi.getIds()
     const merged = new Set(ids)
-    pendingMutations.forEach((action, id) => {
+    pendingMutations.forEach(({ action }, id) => {
       if (action === 'add') merged.add(id)
       if (action === 'remove') merged.delete(id)
     })
